@@ -9,32 +9,52 @@ declare(strict_types=1);
 function obtenerElementosMenu(): array
 {
     return [
-        'inicio' => [
-            'etiqueta' => 'Inicio',
-            'titulo' => 'Bienvenido al menú en PHP',
-            'descripcion' => 'Ejemplo sencillo de navegación dinámica generada con PHP puro.',
+        'bisiestos' => [
+            'etiqueta' => 'Bisiestos 2000–2100',
+            'titulo' => 'Años bisiestos entre 2000 y 2100',
+            'descripcion' => 'Listado completo de los años bisiestos en el rango del 2000 al 2100 calculados en PHP.',
         ],
-        'servicios' => [
-            'etiqueta' => 'Servicios',
-            'titulo' => 'Servicios',
-            'descripcion' => 'Lista de servicios de ejemplo para probar la navegación entre secciones.',
+        'tabla' => [
+            'etiqueta' => 'Todos (2000–2100)',
+            'titulo' => 'Todos los años del 2000 al 2100',
+            'descripcion' => 'Vista año por año indicando cuáles son bisiestos y cuáles son comunes.',
         ],
-        'proyectos' => [
-            'etiqueta' => 'Proyectos',
-            'titulo' => 'Proyectos',
-            'descripcion' => 'Muestra de proyectos recientes organizados en tarjetas.',
+        'verificar' => [
+            'etiqueta' => 'Verificar año',
+            'titulo' => 'Verificar un año o rango',
+            'descripcion' => 'Comprueba en PHP si un año específico es bisiesto o genera otro rango personalizado.',
         ],
-        'nosotros' => [
-            'etiqueta' => 'Nosotros',
-            'titulo' => 'Sobre nosotros',
-            'descripcion' => 'Información breve sobre el propósito de este proyecto de prueba.',
-        ],
-        'contacto' => [
-            'etiqueta' => 'Contacto',
-            'titulo' => 'Contacto',
-            'descripcion' => 'Formulario de prueba en PHP con validación básica del lado del servidor.',
+        'reglas' => [
+            'etiqueta' => 'Reglas',
+            'titulo' => '¿Cómo se calcula un año bisiesto?',
+            'descripcion' => 'Regla del calendario gregoriano aplicada en PHP para el rango 2000–2100.',
         ],
     ];
+}
+
+/**
+ * Determina si un año es bisiesto según el calendario gregoriano.
+ */
+function esAnioBisiesto(int $anio): bool
+{
+    return ($anio % 4 === 0 && $anio % 100 !== 0) || ($anio % 400 === 0);
+}
+
+/**
+ * Devuelve todos los años bisiestos dentro del rango [$inicio, $fin].
+ *
+ * @return int[]
+ */
+function obtenerAniosBisiestos(int $inicio, int $fin): array
+{
+    $bisiestos = [];
+    for ($anio = $inicio; $anio <= $fin; $anio++) {
+        if (esAnioBisiesto($anio)) {
+            $bisiestos[] = $anio;
+        }
+    }
+
+    return $bisiestos;
 }
 
 /**
@@ -45,7 +65,7 @@ function renderizarMenu(array $elementos, string $paginaActual): void
     ?>
     <header class="site-header">
         <div class="container nav-container">
-            <a class="brand" href="/?pagina=inicio">Menú PHP</a>
+            <a class="brand" href="/?pagina=bisiestos">Bisiestos PHP</a>
 
             <button
                 type="button"

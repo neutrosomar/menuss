@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/menu.php';
 
+const ANIO_INICIO = 2000;
+const ANIO_FIN = 2100;
+
 $menuItems = obtenerElementosMenu();
 $paginaSolicitada = isset($_GET['pagina']) && is_string($_GET['pagina'])
     ? trim($_GET['pagina'])
-    : 'inicio';
+    : 'bisiestos';
 
 $esPaginaValida = array_key_exists($paginaSolicitada, $menuItems);
 $paginaActual = $esPaginaValida ? $paginaSolicitada : '';
@@ -17,29 +20,43 @@ if (!$esPaginaValida) {
 }
 
 $tituloDocumento = $esPaginaValida
-    ? $menuItems[$paginaActual]['etiqueta'] . ' — Menú PHP'
-    : 'Sección no encontrada — Menú PHP';
+    ? $menuItems[$paginaActual]['etiqueta'] . ' — Bisiestos PHP'
+    : 'Sección no encontrada — Bisiestos PHP';
 
-$mensajeContacto = '';
-$errorContacto = '';
-$nombreValor = '';
-$correoValor = '';
-$comentarioValor = '';
+$aniosBisiestos = obtenerAniosBisiestos(ANIO_INICIO, ANIO_FIN);
+$totalAnios = ANIO_FIN - ANIO_INICIO + 1;
+$totalBisiestos = count($aniosBisiestos);
+$totalComunes = $totalAnios - $totalBisiestos;
 
-if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nombreValor = trim((string) ($_POST['nombre'] ?? ''));
-    $correoValor = trim((string) ($_POST['correo'] ?? ''));
-    $comentarioValor = trim((string) ($_POST['comentario'] ?? ''));
+$anioConsultadoRaw = '';
+$resultadoVerificacion = null;
+$errorVerificacion = '';
 
-    if ($nombreValor === '' || $correoValor === '' || $comentarioValor === '') {
-        $errorContacto = 'Completa todos los campos antes de enviar el mensaje.';
-    } elseif (!filter_var($correoValor, FILTER_VALIDATE_EMAIL)) {
-        $errorContacto = 'Ingresa un correo electrónico válido.';
+if ($paginaActual === 'verificar' && isset($_GET['anio']) && is_string($_GET['anio'])) {
+    $anioConsultadoRaw = trim($_GET['anio']);
+    if ($anioConsultadoRaw === '' || !preg_match('/^\d{1,4}$/', $anioConsultadoRaw)) {
+        $errorVerificacion = 'Ingresa un año válido entre 1 y 9999.';
     } else {
-        $mensajeContacto = 'Mensaje de prueba recibido correctamente para ' . $nombreValor . '.';
-        $nombreValor = '';
-        $correoValor = '';
-        $comentarioValor = '';
+        $anioNumero = (int) $anioConsultadoRaw;
+        if ($anioNumero < 1 || $anioNumero > 9999) {
+            $errorVerificacion = 'Ingresa un año válido entre 1 y 9999.';
+        } else {
+            $esBisiesto = esAnioBisiesto($anioNumero);
+            if ($anioNumero % 400 === 0) {
+                $motivo = 'Es divisible entre 400.';
+            } elseif ($anioNumero % 100 === 0) {
+                $motivo = 'Es divisible entre 100 pero no entre 400.';
+            } elseif ($anioNumero % 4 === 0) {
+                $motivo = 'Es divisible entre 4 y no es múltiplo de 100.';
+            } else {
+                $motivo = 'No es divisible entre 4.';
+            }
+            $resultadoVerificacion = [
+                'anio' => $anioNumero,
+                'bisiesto' => $esBisiesto,
+                'motivo' => $motivo,
+            ];
+        }
     }
 }
 ?>
@@ -63,137 +80,138 @@ if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     La sección solicitada (<code><?= htmlspecialchars($paginaSolicitada, ENT_QUOTES, 'UTF-8') ?></code>)
                     no existe en el menú.
                 </p>
-                <a class="button" href="/?pagina=inicio">Volver al inicio</a>
+                <a class="button" href="/?pagina=bisiestos">Ver bisiestos 2000–2100</a>
             </section>
         <?php else: ?>
             <?php $seccion = $menuItems[$paginaActual]; ?>
             <section class="hero card">
-                <span class="badge">Sección activa: <?= htmlspecialchars($seccion['etiqueta'], ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="badge">Rango <?= ANIO_INICIO ?>–<?= ANIO_FIN ?></span>
                 <h1><?= htmlspecialchars($seccion['titulo'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="lead"><?= htmlspecialchars($seccion['descripcion'], ENT_QUOTES, 'UTF-8') ?></p>
             </section>
 
-            <?php if ($paginaActual === 'inicio'): ?>
-                <section class="grid">
-                    <article class="card">
-                        <h2>Menú dinámico en PHP</h2>
-                        <p>
-                            Todas las opciones se definen en un único arreglo dentro de
-                            <code>includes/menu.php</code> y el enlace activo se marca automáticamente.
-                        </p>
+            <?php if ($paginaActual === 'bisiestos'): ?>
+                <section class="stats-grid" aria-label="Resumen del rango 2000 a 2100">
+                    <article class="card stat-card">
+                        <span class="stat-label">Años bisiestos</span>
+                        <strong class="stat-value stat-value-primary"><?= $totalBisiestos ?></strong>
                     </article>
-                    <article class="card">
-                        <h2>Navegación segura</h2>
-                        <p>
-                            El parámetro <code>?pagina</code> se valida contra una lista permitida y
-                            todas las salidas se escapan con <code>htmlspecialchars</code>.
-                        </p>
+                    <article class="card stat-card">
+                        <span class="stat-label">Años comunes</span>
+                        <strong class="stat-value"><?= $totalComunes ?></strong>
                     </article>
-                    <article class="card">
-                        <h2>Diseño adaptable</h2>
-                        <p>
-                            En escritorio muestra la barra horizontal y en móviles incluye un botón
-                            desplegable para abrir y cerrar el menú.
-                        </p>
+                    <article class="card stat-card">
+                        <span class="stat-label">Total analizados</span>
+                        <strong class="stat-value"><?= $totalAnios ?></strong>
                     </article>
                 </section>
-            <?php elseif ($paginaActual === 'servicios'): ?>
-                <section class="grid">
-                    <article class="card">
-                        <h2>Desarrollo Web</h2>
-                        <p>Sitios rápidos y claros construidos con PHP, HTML semántico y CSS moderno.</p>
-                    </article>
-                    <article class="card">
-                        <h2>Integración de APIs</h2>
-                        <p>Conexión con servicios externos, formularios y paneles administrativos.</p>
-                    </article>
-                    <article class="card">
-                        <h2>Mantenimiento</h2>
-                        <p>Actualizaciones, corrección de errores y mejoras de rendimiento.</p>
-                    </article>
-                </section>
-            <?php elseif ($paginaActual === 'proyectos'): ?>
-                <section class="grid">
-                    <article class="card">
-                        <h2>Blog Personal</h2>
-                        <p>Publicación de artículos y notas técnicas con plantilla ligera en PHP.</p>
-                    </article>
-                    <article class="card">
-                        <h2>Catálogo Simple</h2>
-                        <p>Listado de productos con filtros por categoría y detalle individual.</p>
-                    </article>
-                    <article class="card">
-                        <h2>Panel de Tareas</h2>
-                        <p>Organizador de actividades diarias con vistas separadas por estado.</p>
-                    </article>
-                </section>
-            <?php elseif ($paginaActual === 'nosotros'): ?>
+
                 <section class="card">
-                    <h2>Estructura del proyecto</h2>
-                    <p>
-                        Este proyecto está pensado como punto de partida mínimo para probar un menú
-                        en PHP sin frameworks ni dependencias externas.
+                    <h2>Listado de años bisiestos (<?= ANIO_INICIO ?> – <?= ANIO_FIN ?>)</h2>
+                    <p class="section-note">
+                        El año <strong>2000</strong> sí es bisiesto (divisible entre 400), mientras que
+                        <strong>2100</strong> no lo es (divisible entre 100 pero no entre 400).
                     </p>
-                    <ul class="simple-list">
-                        <li><code>index.php</code>: controla la ruta activa y muestra el contenido de cada sección.</li>
-                        <li><code>includes/menu.php</code>: define las opciones del menú y renderiza la barra de navegación.</li>
-                        <li><code>assets/styles.css</code>: estilos responsivos para escritorio y móvil.</li>
+                    <ul class="year-grid" aria-label="Lista de años bisiestos entre 2000 y 2100">
+                        <?php foreach ($aniosBisiestos as $anio): ?>
+                            <li class="year-pill"><?= $anio ?></li>
+                        <?php endforeach; ?>
                     </ul>
                 </section>
-            <?php elseif ($paginaActual === 'contacto'): ?>
+            <?php elseif ($paginaActual === 'tabla'): ?>
+                <section class="card">
+                    <h2>Detalle año por año (<?= ANIO_INICIO ?> – <?= ANIO_FIN ?>)</h2>
+                    <p class="section-note">
+                        Los años marcados en azul corresponden a años bisiestos (366 días).
+                    </p>
+                    <div class="table-wrap">
+                        <table class="year-table">
+                            <thead>
+                                <tr>
+                                    <th>Año</th>
+                                    <th>Tipo</th>
+                                    <th>Días</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php for ($anio = ANIO_INICIO; $anio <= ANIO_FIN; $anio++): ?>
+                                    <?php $bisiesto = esAnioBisiesto($anio); ?>
+                                    <tr class="<?= $bisiesto ? 'row-leap' : '' ?>">
+                                        <td><strong><?= $anio ?></strong></td>
+                                        <td>
+                                            <span class="badge<?= $bisiesto ? '' : ' badge-muted' ?>">
+                                                <?= $bisiesto ? 'Bisiesto' : 'Común' ?>
+                                            </span>
+                                        </td>
+                                        <td><?= $bisiesto ? '366 días' : '365 días' ?></td>
+                                    </tr>
+                                <?php endfor; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            <?php elseif ($paginaActual === 'verificar'): ?>
                 <section class="card form-card">
-                    <h2>Envía un mensaje de prueba</h2>
-
-                    <?php if ($errorContacto !== ''): ?>
-                        <div class="alert alert-error" role="alert">
-                            <?= htmlspecialchars($errorContacto, ENT_QUOTES, 'UTF-8') ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if ($mensajeContacto !== ''): ?>
-                        <div class="alert alert-success" role="status">
-                            <?= htmlspecialchars($mensajeContacto, ENT_QUOTES, 'UTF-8') ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <form method="post" action="/?pagina=contacto" class="contact-form" novalidate>
+                    <h2>Comprobar si un año es bisiesto</h2>
+                    <form method="get" action="/" class="contact-form">
+                        <input type="hidden" name="pagina" value="verificar">
                         <div class="field">
-                            <label for="nombre">Nombre</label>
+                            <label for="anio">Año (por ejemplo: 2000, 2024 o 2100)</label>
                             <input
-                                id="nombre"
-                                name="nombre"
-                                type="text"
+                                id="anio"
+                                name="anio"
+                                type="number"
+                                min="1"
+                                max="9999"
                                 required
-                                value="<?= htmlspecialchars($nombreValor, ENT_QUOTES, 'UTF-8') ?>"
-                                placeholder="Tu nombre"
+                                value="<?= htmlspecialchars($anioConsultadoRaw, ENT_QUOTES, 'UTF-8') ?>"
+                                placeholder="2024"
                             >
                         </div>
-
-                        <div class="field">
-                            <label for="correo">Correo electrónico</label>
-                            <input
-                                id="correo"
-                                name="correo"
-                                type="email"
-                                required
-                                value="<?= htmlspecialchars($correoValor, ENT_QUOTES, 'UTF-8') ?>"
-                                placeholder="correo@ejemplo.com"
-                            >
-                        </div>
-
-                        <div class="field">
-                            <label for="comentario">Mensaje</label>
-                            <textarea
-                                id="comentario"
-                                name="comentario"
-                                rows="4"
-                                required
-                                placeholder="Escribe un mensaje de prueba..."
-                            ><?= htmlspecialchars($comentarioValor, ENT_QUOTES, 'UTF-8') ?></textarea>
-                        </div>
-
-                        <button type="submit" class="button">Enviar mensaje</button>
+                        <button type="submit" class="button">Verificar año</button>
                     </form>
+
+                    <?php if ($errorVerificacion !== ''): ?>
+                        <div class="alert alert-error" role="alert">
+                            <?= htmlspecialchars($errorVerificacion, ENT_QUOTES, 'UTF-8') ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($resultadoVerificacion !== null): ?>
+                        <div
+                            class="alert <?= $resultadoVerificacion['bisiesto'] ? 'alert-success' : 'alert-neutral' ?>"
+                            role="status"
+                        >
+                            <strong>
+                                <?= $resultadoVerificacion['anio'] ?>
+                                <?= $resultadoVerificacion['bisiesto'] ? 'sí es año bisiesto (366 días).' : 'no es año bisiesto (365 días).' ?>
+                            </strong>
+                            <span><?= htmlspecialchars($resultadoVerificacion['motivo'], ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    <?php endif; ?>
+                </section>
+            <?php elseif ($paginaActual === 'reglas'): ?>
+                <section class="grid">
+                    <article class="card">
+                        <h2>1. Divisible entre 4</h2>
+                        <p>
+                            En general, cada 4 años se añade el 29 de febrero (por ejemplo: 2004, 2008, 2024, 2028).
+                        </p>
+                    </article>
+                    <article class="card">
+                        <h2>2. Excepción de siglos (100)</h2>
+                        <p>
+                            Los años terminados en <code>00</code> no son bisiestos aunque sean divisibles entre 4.
+                            Por eso <strong>2100</strong> es un año común de 365 días.
+                        </p>
+                    </article>
+                    <article class="card">
+                        <h2>3. Excepción cada 400 años</h2>
+                        <p>
+                            Si el año de siglo también es divisible entre 400, sí es bisiesto.
+                            Por eso <strong>2000</strong> sí tiene 366 días.
+                        </p>
+                    </article>
                 </section>
             <?php endif; ?>
         <?php endif; ?>
@@ -201,7 +219,7 @@ if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <footer class="site-footer">
         <div class="container">
-            <p>Menú simple en PHP &middot; <?= date('Y') ?></p>
+            <p>Años bisiestos <?= ANIO_INICIO ?>–<?= ANIO_FIN ?> en PHP &middot; <?= date('Y') ?></p>
         </div>
     </footer>
 
