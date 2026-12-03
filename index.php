@@ -49,7 +49,7 @@ if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($tituloDocumento, ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="stylesheet" href="assets/styles.css">
+    <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
     <?php renderizarMenu($menuItems, $paginaActual); ?>
@@ -63,7 +63,7 @@ if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     La sección solicitada (<code><?= htmlspecialchars($paginaSolicitada, ENT_QUOTES, 'UTF-8') ?></code>)
                     no existe en el menú.
                 </p>
-                <a class="button" href="?pagina=inicio">Volver al inicio</a>
+                <a class="button" href="/?pagina=inicio">Volver al inicio</a>
             </section>
         <?php else: ?>
             <?php $seccion = $menuItems[$paginaActual]; ?>
@@ -156,7 +156,7 @@ if ($paginaActual === 'contacto' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     <?php endif; ?>
 
-                    <form method="post" action="?pagina=contacto" class="contact-form" novalidate>
+                    <form method="post" action="/?pagina=contacto" class="contact-form" novalidate>
                         <div class="field">
                             <label for="nombre">Nombre</label>
                             <input

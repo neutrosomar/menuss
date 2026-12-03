@@ -45,7 +45,7 @@ function renderizarMenu(array $elementos, string $paginaActual): void
     ?>
     <header class="site-header">
         <div class="container nav-container">
-            <a class="brand" href="?pagina=inicio">Menú PHP</a>
+            <a class="brand" href="/?pagina=inicio">Menú PHP</a>
 
             <button
                 type="button"
@@ -65,7 +65,7 @@ function renderizarMenu(array $elementos, string $paginaActual): void
                         <?php $esActiva = ($clave === $paginaActual); ?>
                         <li class="nav-item">
                             <a
-                                href="?pagina=<?= htmlspecialchars($clave, ENT_QUOTES, 'UTF-8') ?>"
+                                href="/?pagina=<?= htmlspecialchars($clave, ENT_QUOTES, 'UTF-8') ?>"
                                 class="nav-link<?= $esActiva ? ' is-active' : '' ?>"
                                 <?= $esActiva ? 'aria-current="page"' : '' ?>
                             >
