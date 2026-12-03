@@ -1,0 +1,13 @@
+runtime: php83
+
+entrypoint: serve index.php
+
+handlers:
+  - url: /assets
+    static_dir: assets
+    secure: always
+
+  - url: /.*
+    script: auto
+    secure: always
+    redirect_http_response_code: 301

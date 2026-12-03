@@ -1,0 +1,7 @@
+.git/
+.gitignore
+.gcloudignore
+.vercel/
+vercel.json
+api/
+README.md
