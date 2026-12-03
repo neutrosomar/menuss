@@ -1,14 +1,14 @@
-# Años bisiestos 2000–2100 en PHP
+# Calculadora de factorial en PHP
 
-Aplicación sencilla en PHP con menú de navegación que muestra los **25 años bisiestos entre 2000 y 2100**, una tabla completa año por año, un verificador interactivo para cualquier año y un resumen de las reglas del calendario gregoriano. Lista para ejecutarse en local, en **Google Cloud App Engine** y en **Vercel**.
+Aplicación sencilla en PHP con menú de navegación para calcular el **factorial de un número entero (`n!`)** con precisión exacta (hasta `1000!`), incluye tabla de referencia `0!`–`20!` y explicación de la fórmula. Lista para ejecutarse en local, en **Google Cloud App Engine** y en **Vercel**.
 
 ## Estructura
 
 - `app.yaml`: configuración para Google Cloud App Engine (entorno estándar `php83`, archivos estáticos en `/assets` y controlador frontal `index.php`).
 - `.gcloudignore`: archivos excluidos al desplegar en App Engine.
 - `api/index.php` y `vercel.json`: configuración opcional para Vercel (`vercel-php@0.7.4`).
-- `index.php`: muestra los años bisiestos del 2000 al 2100 y gestiona las secciones del menú (`?pagina=...`).
-- `includes/menu.php`: funciones `esAnioBisiesto()`, `obtenerAniosBisiestos()` y renderizado del menú de navegación.
+- `index.php`: calculadora principal de factorial (`?pagina=calcular&numero=...`), tabla `0!–20!` y definición.
+- `includes/menu.php`: cálculo exacto de factoriales grandes en PHP puro (`calcularFactorial()`) y renderizado del menú de navegación.
 - `assets/styles.css`: estilos responsivos para escritorio y móvil.
 
 ## Cómo desplegarlo en Google Cloud App Engine
@@ -24,7 +24,7 @@ gcloud app deploy
 gcloud app browse
 ```
 
-*(Si tu proyecto de Google Cloud ya tiene App Engine creado, puedes omitir `gcloud app create`.)*
+*(Si ya lo clonaste antes, ejecuta `git pull` y luego `gcloud app deploy`.)*
 
 ## Cómo ejecutarlo en local
 
@@ -35,9 +35,3 @@ php -S 127.0.0.1:41923
 ```
 
 Luego abre `http://127.0.0.1:41923` en tu navegador.
-
-## Cómo desplegarlo en Vercel
-
-1. En [vercel.com/new](https://vercel.com/new), importa el repositorio `neutrosomar/menuss`.
-2. Deja el **Framework Preset** en `Other` y el **Root Directory** en `./`.
-3. Haz clic en **Deploy**.

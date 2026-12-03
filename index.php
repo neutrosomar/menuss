@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/menu.php';
 
-const ANIO_INICIO = 2000;
-const ANIO_FIN = 2100;
-
 $menuItems = obtenerElementosMenu();
 $paginaSolicitada = isset($_GET['pagina']) && is_string($_GET['pagina'])
     ? trim($_GET['pagina'])
-    : 'bisiestos';
+    : 'calcular';
 
 $esPaginaValida = array_key_exists($paginaSolicitada, $menuItems);
 $paginaActual = $esPaginaValida ? $paginaSolicitada : '';
@@ -20,41 +17,32 @@ if (!$esPaginaValida) {
 }
 
 $tituloDocumento = $esPaginaValida
-    ? $menuItems[$paginaActual]['etiqueta'] . ' — Bisiestos PHP'
-    : 'Sección no encontrada — Bisiestos PHP';
+    ? $menuItems[$paginaActual]['etiqueta'] . ' — Factorial PHP'
+    : 'Sección no encontrada — Factorial PHP';
 
-$aniosBisiestos = obtenerAniosBisiestos(ANIO_INICIO, ANIO_FIN);
-$totalAnios = ANIO_FIN - ANIO_INICIO + 1;
-$totalBisiestos = count($aniosBisiestos);
-$totalComunes = $totalAnios - $totalBisiestos;
+$numeroIngresado = '5';
+$resultadoFactorial = null;
+$errorCalculo = '';
 
-$anioConsultadoRaw = '';
-$resultadoVerificacion = null;
-$errorVerificacion = '';
+if ($paginaActual === 'calcular') {
+    if (isset($_GET['numero']) && is_string($_GET['numero'])) {
+        $numeroIngresado = trim($_GET['numero']);
+    }
 
-if ($paginaActual === 'verificar' && isset($_GET['anio']) && is_string($_GET['anio'])) {
-    $anioConsultadoRaw = trim($_GET['anio']);
-    if ($anioConsultadoRaw === '' || !preg_match('/^\d{1,4}$/', $anioConsultadoRaw)) {
-        $errorVerificacion = 'Ingresa un año válido entre 1 y 9999.';
+    if ($numeroIngresado === '' || !preg_match('/^\d+$/', $numeroIngresado)) {
+        $errorCalculo = 'Ingresa un número entero no negativo entre 0 y ' . MAX_FACTORIAL . '.';
     } else {
-        $anioNumero = (int) $anioConsultadoRaw;
-        if ($anioNumero < 1 || $anioNumero > 9999) {
-            $errorVerificacion = 'Ingresa un año válido entre 1 y 9999.';
+        $n = (int) $numeroIngresado;
+        if ($n < 0 || $n > MAX_FACTORIAL) {
+            $errorCalculo = 'El número debe estar entre 0 y ' . MAX_FACTORIAL . '.';
         } else {
-            $esBisiesto = esAnioBisiesto($anioNumero);
-            if ($anioNumero % 400 === 0) {
-                $motivo = 'Es divisible entre 400.';
-            } elseif ($anioNumero % 100 === 0) {
-                $motivo = 'Es divisible entre 100 pero no entre 400.';
-            } elseif ($anioNumero % 4 === 0) {
-                $motivo = 'Es divisible entre 4 y no es múltiplo de 100.';
-            } else {
-                $motivo = 'No es divisible entre 4.';
-            }
-            $resultadoVerificacion = [
-                'anio' => $anioNumero,
-                'bisiesto' => $esBisiesto,
-                'motivo' => $motivo,
+            $valorExacto = calcularFactorial($n);
+            $resultadoFactorial = [
+                'n' => $n,
+                'valor' => $valorExacto,
+                'valorFormateado' => formatearEnteroGrande($valorExacto),
+                'digitos' => strlen($valorExacto),
+                'desarrollo' => $n <= 20 ? obtenerDesarrolloFactorial($n) : null,
             ];
         }
     }
@@ -80,136 +68,130 @@ if ($paginaActual === 'verificar' && isset($_GET['anio']) && is_string($_GET['an
                     La sección solicitada (<code><?= htmlspecialchars($paginaSolicitada, ENT_QUOTES, 'UTF-8') ?></code>)
                     no existe en el menú.
                 </p>
-                <a class="button" href="/?pagina=bisiestos">Ver bisiestos 2000–2100</a>
+                <a class="button" href="/?pagina=calcular">Ir a la calculadora</a>
             </section>
         <?php else: ?>
             <?php $seccion = $menuItems[$paginaActual]; ?>
             <section class="hero card">
-                <span class="badge">Rango <?= ANIO_INICIO ?>–<?= ANIO_FIN ?></span>
+                <span class="badge">Cálculo en PHP</span>
                 <h1><?= htmlspecialchars($seccion['titulo'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="lead"><?= htmlspecialchars($seccion['descripcion'], ENT_QUOTES, 'UTF-8') ?></p>
             </section>
 
-            <?php if ($paginaActual === 'bisiestos'): ?>
-                <section class="stats-grid" aria-label="Resumen del rango 2000 a 2100">
-                    <article class="card stat-card">
-                        <span class="stat-label">Años bisiestos</span>
-                        <strong class="stat-value stat-value-primary"><?= $totalBisiestos ?></strong>
-                    </article>
-                    <article class="card stat-card">
-                        <span class="stat-label">Años comunes</span>
-                        <strong class="stat-value"><?= $totalComunes ?></strong>
-                    </article>
-                    <article class="card stat-card">
-                        <span class="stat-label">Total analizados</span>
-                        <strong class="stat-value"><?= $totalAnios ?></strong>
-                    </article>
-                </section>
+            <?php if ($paginaActual === 'calcular'): ?>
+                <section class="card form-card">
+                    <h2>Calcular n!</h2>
+                    <form method="get" action="/" class="contact-form">
+                        <input type="hidden" name="pagina" value="calcular">
+                        <div class="field">
+                            <label for="numero">Número entero (0 a <?= MAX_FACTORIAL ?>)</label>
+                            <input
+                                id="numero"
+                                name="numero"
+                                type="number"
+                                min="0"
+                                max="<?= MAX_FACTORIAL ?>"
+                                step="1"
+                                required
+                                value="<?= htmlspecialchars($numeroIngresado, ENT_QUOTES, 'UTF-8') ?>"
+                                placeholder="5"
+                            >
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="button">Calcular factorial</button>
+                            <div class="quick-links" aria-label="Ejemplos rápidos">
+                                <span class="quick-label">Ejemplos:</span>
+                                <?php foreach ([0, 5, 10, 20, 50] as $ejemplo): ?>
+                                    <a class="chip-link" href="/?pagina=calcular&amp;numero=<?= $ejemplo ?>">
+                                        <?= $ejemplo ?>!
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </form>
 
-                <section class="card">
-                    <h2>Listado de años bisiestos (<?= ANIO_INICIO ?> – <?= ANIO_FIN ?>)</h2>
-                    <p class="section-note">
-                        El año <strong>2000</strong> sí es bisiesto (divisible entre 400), mientras que
-                        <strong>2100</strong> no lo es (divisible entre 100 pero no entre 400).
-                    </p>
-                    <ul class="year-grid" aria-label="Lista de años bisiestos entre 2000 y 2100">
-                        <?php foreach ($aniosBisiestos as $anio): ?>
-                            <li class="year-pill"><?= $anio ?></li>
-                        <?php endforeach; ?>
-                    </ul>
+                    <?php if ($errorCalculo !== ''): ?>
+                        <div class="alert alert-error" role="alert">
+                            <?= htmlspecialchars($errorCalculo, ENT_QUOTES, 'UTF-8') ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($resultadoFactorial !== null): ?>
+                        <div class="result-box" role="status" aria-live="polite">
+                            <div class="result-header">
+                                <span class="result-title"><?= $resultadoFactorial['n'] ?>! =</span>
+                                <span class="badge">
+                                    <?= $resultadoFactorial['digitos'] ?>
+                                    <?= $resultadoFactorial['digitos'] === 1 ? 'dígito' : 'dígitos' ?>
+                                </span>
+                            </div>
+
+                            <p class="result-number">
+                                <?= htmlspecialchars($resultadoFactorial['valorFormateado'], ENT_QUOTES, 'UTF-8') ?>
+                            </p>
+
+                            <?php if ($resultadoFactorial['desarrollo'] !== null): ?>
+                                <p class="result-steps">
+                                    Desarrollo:
+                                    <code><?= $resultadoFactorial['n'] ?>! = <?= htmlspecialchars($resultadoFactorial['desarrollo'], ENT_QUOTES, 'UTF-8') ?></code>
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </section>
             <?php elseif ($paginaActual === 'tabla'): ?>
                 <section class="card">
-                    <h2>Detalle año por año (<?= ANIO_INICIO ?> – <?= ANIO_FIN ?>)</h2>
+                    <h2>Factoriales del 0 al 20</h2>
                     <p class="section-note">
-                        Los años marcados en azul corresponden a años bisiestos (366 días).
+                        Valores exactos calculados en PHP. Haz clic en cualquier número para verlo en la calculadora.
                     </p>
                     <div class="table-wrap">
                         <table class="year-table">
                             <thead>
                                 <tr>
-                                    <th>Año</th>
-                                    <th>Tipo</th>
-                                    <th>Días</th>
+                                    <th>n</th>
+                                    <th>n!</th>
+                                    <th>Dígitos</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php for ($anio = ANIO_INICIO; $anio <= ANIO_FIN; $anio++): ?>
-                                    <?php $bisiesto = esAnioBisiesto($anio); ?>
-                                    <tr class="<?= $bisiesto ? 'row-leap' : '' ?>">
-                                        <td><strong><?= $anio ?></strong></td>
+                                <?php for ($i = 0; $i <= 20; $i++): ?>
+                                    <?php $val = calcularFactorial($i); ?>
+                                    <tr>
                                         <td>
-                                            <span class="badge<?= $bisiesto ? '' : ' badge-muted' ?>">
-                                                <?= $bisiesto ? 'Bisiesto' : 'Común' ?>
-                                            </span>
+                                            <a class="table-link" href="/?pagina=calcular&amp;numero=<?= $i ?>">
+                                                <strong><?= $i ?>!</strong>
+                                            </a>
                                         </td>
-                                        <td><?= $bisiesto ? '366 días' : '365 días' ?></td>
+                                        <td class="mono-cell"><?= htmlspecialchars(formatearEnteroGrande($val), ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= strlen($val) ?></td>
                                     </tr>
                                 <?php endfor; ?>
                             </tbody>
                         </table>
                     </div>
                 </section>
-            <?php elseif ($paginaActual === 'verificar'): ?>
-                <section class="card form-card">
-                    <h2>Comprobar si un año es bisiesto</h2>
-                    <form method="get" action="/" class="contact-form">
-                        <input type="hidden" name="pagina" value="verificar">
-                        <div class="field">
-                            <label for="anio">Año (por ejemplo: 2000, 2024 o 2100)</label>
-                            <input
-                                id="anio"
-                                name="anio"
-                                type="number"
-                                min="1"
-                                max="9999"
-                                required
-                                value="<?= htmlspecialchars($anioConsultadoRaw, ENT_QUOTES, 'UTF-8') ?>"
-                                placeholder="2024"
-                            >
-                        </div>
-                        <button type="submit" class="button">Verificar año</button>
-                    </form>
-
-                    <?php if ($errorVerificacion !== ''): ?>
-                        <div class="alert alert-error" role="alert">
-                            <?= htmlspecialchars($errorVerificacion, ENT_QUOTES, 'UTF-8') ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if ($resultadoVerificacion !== null): ?>
-                        <div
-                            class="alert <?= $resultadoVerificacion['bisiesto'] ? 'alert-success' : 'alert-neutral' ?>"
-                            role="status"
-                        >
-                            <strong>
-                                <?= $resultadoVerificacion['anio'] ?>
-                                <?= $resultadoVerificacion['bisiesto'] ? 'sí es año bisiesto (366 días).' : 'no es año bisiesto (365 días).' ?>
-                            </strong>
-                            <span><?= htmlspecialchars($resultadoVerificacion['motivo'], ENT_QUOTES, 'UTF-8') ?></span>
-                        </div>
-                    <?php endif; ?>
-                </section>
-            <?php elseif ($paginaActual === 'reglas'): ?>
+            <?php elseif ($paginaActual === 'definicion'): ?>
                 <section class="grid">
                     <article class="card">
-                        <h2>1. Divisible entre 4</h2>
+                        <h2>Definición</h2>
                         <p>
-                            En general, cada 4 años se añade el 29 de febrero (por ejemplo: 2004, 2008, 2024, 2028).
+                            El factorial de un número entero positivo <code>n</code> (escrito <code>n!</code>)
+                            es el producto de todos los enteros positivos desde <code>1</code> hasta <code>n</code>.
                         </p>
                     </article>
                     <article class="card">
-                        <h2>2. Excepción de siglos (100)</h2>
+                        <h2>Caso especial 0!</h2>
                         <p>
-                            Los años terminados en <code>00</code> no son bisiestos aunque sean divisibles entre 4.
-                            Por eso <strong>2100</strong> es un año común de 365 días.
+                            Por convención matemática, <code>0! = 1</code>, ya que representa el producto vacío
+                            y mantiene válidas fórmulas de combinatoria y permutaciones.
                         </p>
                     </article>
                     <article class="card">
-                        <h2>3. Excepción cada 400 años</h2>
+                        <h2>Precisión exacta en PHP</h2>
                         <p>
-                            Si el año de siglo también es divisible entre 400, sí es bisiesto.
-                            Por eso <strong>2000</strong> sí tiene 366 días.
+                            A partir de <code>21!</code> se supera el límite de enteros de 64 bits, por lo que esta app
+                            usa multiplicación decimal en PHP puro para calcular resultados exactos hasta <code><?= MAX_FACTORIAL ?>!</code>.
                         </p>
                     </article>
                 </section>
@@ -219,7 +201,7 @@ if ($paginaActual === 'verificar' && isset($_GET['anio']) && is_string($_GET['an
 
     <footer class="site-footer">
         <div class="container">
-            <p>Años bisiestos <?= ANIO_INICIO ?>–<?= ANIO_FIN ?> en PHP &middot; <?= date('Y') ?></p>
+            <p>Calculadora de factorial en PHP &middot; <?= date('Y') ?></p>
         </div>
     </footer>
 

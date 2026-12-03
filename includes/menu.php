@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+const MAX_FACTORIAL = 1000;
+
 /**
  * Definición centralizada de las secciones del menú.
  * Cada clave corresponde al parámetro ?pagina=<clave>.
@@ -9,52 +11,88 @@ declare(strict_types=1);
 function obtenerElementosMenu(): array
 {
     return [
-        'bisiestos' => [
-            'etiqueta' => 'Bisiestos 2000–2100',
-            'titulo' => 'Años bisiestos entre 2000 y 2100',
-            'descripcion' => 'Listado completo de los años bisiestos en el rango del 2000 al 2100 calculados en PHP.',
+        'calcular' => [
+            'etiqueta' => 'Calcular factorial',
+            'titulo' => 'Calculadora de factorial en PHP',
+            'descripcion' => 'Ingresa un número entero para calcular su factorial (n!) con precisión exacta.',
         ],
         'tabla' => [
-            'etiqueta' => 'Todos (2000–2100)',
-            'titulo' => 'Todos los años del 2000 al 2100',
-            'descripcion' => 'Vista año por año indicando cuáles son bisiestos y cuáles son comunes.',
+            'etiqueta' => 'Tabla 0! – 20!',
+            'titulo' => 'Tabla de factoriales (0! a 20!)',
+            'descripcion' => 'Referencia rápida con los valores exactos desde 0! hasta 20!.',
         ],
-        'verificar' => [
-            'etiqueta' => 'Verificar año',
-            'titulo' => 'Verificar un año o rango',
-            'descripcion' => 'Comprueba en PHP si un año específico es bisiesto o genera otro rango personalizado.',
-        ],
-        'reglas' => [
-            'etiqueta' => 'Reglas',
-            'titulo' => '¿Cómo se calcula un año bisiesto?',
-            'descripcion' => 'Regla del calendario gregoriano aplicada en PHP para el rango 2000–2100.',
+        'definicion' => [
+            'etiqueta' => '¿Qué es n!?',
+            'titulo' => '¿Qué es el factorial de un número?',
+            'descripcion' => 'Definición matemática, casos especiales y fórmula utilizada en PHP.',
         ],
     ];
 }
 
 /**
- * Determina si un año es bisiesto según el calendario gregoriano.
+ * Multiplica un entero decimal representado como cadena por un entero positivo.
+ * Permite calcular factoriales grandes sin depender de extensiones externas.
  */
-function esAnioBisiesto(int $anio): bool
+function multiplicarDecimal(string $numero, int $factor): string
 {
-    return ($anio % 4 === 0 && $anio % 100 !== 0) || ($anio % 400 === 0);
+    if ($factor === 0 || $numero === '0') {
+        return '0';
+    }
+
+    $resultado = '';
+    $acarreo = 0;
+
+    for ($i = strlen($numero) - 1; $i >= 0; $i--) {
+        $producto = ((int) $numero[$i]) * $factor + $acarreo;
+        $resultado = (string) ($producto % 10) . $resultado;
+        $acarreo = intdiv($producto, 10);
+    }
+
+    if ($acarreo > 0) {
+        $resultado = (string) $acarreo . $resultado;
+    }
+
+    return $resultado;
 }
 
 /**
- * Devuelve todos los años bisiestos dentro del rango [$inicio, $fin].
- *
- * @return int[]
+ * Calcula el factorial exacto de un entero no negativo (0 <= $n <= MAX_FACTORIAL).
  */
-function obtenerAniosBisiestos(int $inicio, int $fin): array
+function calcularFactorial(int $n): string
 {
-    $bisiestos = [];
-    for ($anio = $inicio; $anio <= $fin; $anio++) {
-        if (esAnioBisiesto($anio)) {
-            $bisiestos[] = $anio;
-        }
+    $resultado = '1';
+    for ($i = 2; $i <= $n; $i++) {
+        $resultado = multiplicarDecimal($resultado, $i);
     }
 
-    return $bisiestos;
+    return $resultado;
+}
+
+/**
+ * Genera el desarrollo paso a paso (p. ej. "5 × 4 × 3 × 2 × 1") para valores pequeños.
+ */
+function obtenerDesarrolloFactorial(int $n): string
+{
+    if ($n === 0 || $n === 1) {
+        return '1';
+    }
+
+    $factores = [];
+    for ($i = $n; $i >= 1; $i--) {
+        $factores[] = (string) $i;
+    }
+
+    return implode(' × ', $factores);
+}
+
+/**
+ * Formatea un entero grande en bloques de miles separados por espacios finos para lectura cómoda.
+ */
+function formatearEnteroGrande(string $valor): string
+{
+    $invertido = strrev($valor);
+    $bloques = str_split($invertido, 3);
+    return strrev(implode(' ', $bloques));
 }
 
 /**
@@ -65,7 +103,7 @@ function renderizarMenu(array $elementos, string $paginaActual): void
     ?>
     <header class="site-header">
         <div class="container nav-container">
-            <a class="brand" href="/?pagina=bisiestos">Bisiestos PHP</a>
+            <a class="brand" href="/?pagina=calcular">Factorial PHP</a>
 
             <button
                 type="button"
